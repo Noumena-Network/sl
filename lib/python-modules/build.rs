@@ -13,8 +13,12 @@ fn main() {
     let manifest_dir = Path::new(&manifest_dir);
     let sys_path = manifest_dir.parent().unwrap().parent().unwrap();
 
-    let code = codegen::generate_code(Some(sys_path.as_ref())).unwrap();
-
     let out = manifest_dir.join("src/compiled.rs");
+    println!("cargo:rerun-if-changed={}", out.display());
+    if out.exists() {
+        return;
+    }
+
+    let code = codegen::generate_code(Some(sys_path.as_ref())).unwrap();
     std::fs::write(out, code).unwrap();
 }
