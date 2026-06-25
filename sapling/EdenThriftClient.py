@@ -1,0 +1,49 @@
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+#
+# This software may be used and distributed according to the terms of the
+# GNU General Public License version 2.
+
+"""
+Mercurial extension for supporting eden client checkouts.
+
+This overrides the dirstate to check with the eden daemon for modifications,
+instead of doing a normal scan of the filesystem.
+"""
+
+from . import util
+from .node import nullid
+
+
+class EdenThriftClient:
+    def __init__(self, repo):
+        self._repo = repo
+        self._ui = repo.ui
+
+    def _client(self):
+        return self._repo._rsrepo.workingcopy().working_copy_client()
+
+    def setHgParents(self, p1, p2):
+        if p2 == nullid:
+            p2 = None
+
+        p1tree = self._repo[p1].manifestnode()
+        self._client().set_parents(p1, p2, p1tree)
+
+    @util.timefunction("edenclientstatus", 0, "_ui")
+    def getStatus(self, parent, list_ignored):  # noqa: C901
+        # If we are in a pending transaction the parent commit we are querying against
+        # might not have been stored to disk yet.  Flush the pending transaction state
+        # before asking Eden about the status.
+        self._repo.flushpendingtransaction()
+
+        return self._client().get_status(parent, list_ignored)
+
+    @util.timefunction("edenclientcheckout", 0, "_ui")
+    def checkout(self, config, node, checkout_mode, need_flush=True, manifest=None):
+        if need_flush:
+            self._repo.flushpendingtransaction()
+
+        if manifest is None:
+            manifest = self._repo[node].manifestnode()
+
+        return self._client().checkout(config, node, manifest, checkout_mode)

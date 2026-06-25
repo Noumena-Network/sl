@@ -1,0 +1,2 @@
+# Runtime blacklist for internal reconstruction; keep empty unless a test is
+# known-bad in this environment.

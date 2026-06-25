@@ -1,0 +1,40 @@
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+use std::sync::LazyLock;
+
+use mime::Mime;
+use regex::Regex;
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum ErrorKind {
+    #[error("Commit Cloud `hg cloud sync` error: {0}")]
+    CommitCloudHgCloudSyncError(String),
+    #[error("Commit Cloud config error: {0}")]
+    CommitCloudConfigError(&'static str),
+    #[error("Commit Cloud EventSource HTTP error: {}", RE.replace_all(.0, ""))] // remove any token
+    CommitCloudHttpError(String),
+    #[error("Unexpected error: {0}")]
+    CommitCloudUnexpectedError(String),
+    #[error("EventSource: HTTP status code: {0}")]
+    EventSourceHttp(u16),
+    #[error("EventSource: unexpected Content-Type: {0}")]
+    EventSourceInvalidContentType(Mime),
+    #[error("EventSource: Content-Type missing")]
+    EventSourceNoContentType,
+    #[error("Commit Cloud Updates Polling Failure: unauthorized")]
+    PollingUpdatesUnauthorizedError,
+    #[error("Commit Cloud Updates Polling Failure: HTTP status code: {0}")]
+    PollingUpdatesHttpError(u16),
+    #[error("Commit Cloud Updates Polling Failure: received an error response: {0}")]
+    PollingUpdatesServerError(String),
+    #[error("Commit Cloud Updates Polling Failure: failed to parse payload field")]
+    PollingUpdatesPayloadError,
+}
+
+static RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\&\?]?access_token=\b\w+\b").unwrap());
